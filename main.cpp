@@ -533,7 +533,7 @@ class $modify(PanMenu, MenuLayer) {
             for (int i = 0; i < 40; i++) {
                 auto p = dibujarPan();
                 p->setPosition({(i % 8) * win.width / 7.f, (i / 8) * win.height / 4.f});
-                this->addChild(p, -1);
+                if (auto bg = this->getChildByID("main-menu-bg")) bg->addChild(p, 100);
             }
         }
         if (activo("titulo")) {
