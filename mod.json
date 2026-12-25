@@ -1,0 +1,9 @@
+{
+    "geode": "6.0.0",
+    "gd": { "android": "2.2091", "win": "2.2091" },
+    "id": "pan.mundo",
+    "name": "Mundo Pan",
+    "version": "v1.0.0",
+    "developer": "Pan",
+    "description": "Misiones, tienda, minijuegos y mucho pan."
+}
