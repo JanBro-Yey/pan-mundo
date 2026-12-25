@@ -507,3 +507,91 @@ public:
         m_t += dt;
         if (m_t < .25f || !activo("lluvia")) return;
         m_t = 0.f;
+        auto win = CCDirector::get()->getWinSize();
+        auto p = dibujarPan();
+        p->setScale(.35f);
+        p->setPosition({static_cast<float>(entero(0, static_cast<int>(win.width))), win.height + 15.f});
+        this->addChild(p);
+        p->runAction(CCSequence::create(
+            CCMoveBy::create(2.5f, {0.f, -win.height - 30.f}),
+            CCRemoveSelf::create(), nullptr));
+    }
+};
+
+// ---------- HOOKS ----------
+class $modify(PanMenu, MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        g_grief = false;
+        auto win = CCDirector::get()->getWinSize();
+        if (!OverlayManager::get()->getChildByID("lluvia"_spr)) {
+            auto l = Lluvia::create();
+            l->setID("lluvia"_spr);
+            OverlayManager::get()->addChild(l);
+        }
+        if (activo("fondo")) {
+            for (int i = 0; i < 40; i++) {
+                auto p = dibujarPan();
+                p->setPosition({(i % 8) * win.width / 7.f, (i / 8) * win.height / 4.f});
+                this->addChild(p, -1);
+            }
+        }
+        if (activo("titulo")) {
+            auto p = dibujarPan();
+            p->setScale(.8f);
+            p->setPosition({win.width / 2, win.height - 18.f});
+            this->addChild(p, 20);
+        }
+        if (activo("botones")) {
+            for (auto id : {"main-menu", "bottom-menu"}) {
+                auto menu = this->getChildByID(id);
+                if (!menu) continue;
+                for (auto b : CCArrayExt<CCNode*>(menu->getChildren())) {
+                    auto p = dibujarPan();
+                    p->setScale(.5f);
+                    p->setPosition(ccp(b->getContentSize().width, b->getContentSize().height));
+                    b->addChild(p, 10);
+                }
+            }
+        }
+        if (auto menu = this->getChildByID("bottom-menu")) {
+            auto b = CCMenuItemSpriteExtra::create(iconoPan(), this, menu_selector(PanMenu::onPan));
+            b->setID("mundo-pan"_spr);
+            menu->addChild(b);
+            menu->updateLayout();
+        }
+        return true;
+    }
+    void onPan(CCObject*) { irA<MundoPan>(); }
+};
+
+class $modify(PlayLayer) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
+        if (activo("icono") && m_player1) {
+            auto p = dibujarPan();
+            p->setScale(.55f);
+            p->setPosition(m_player1->getContentSize() / 2);
+            m_player1->addChild(p, 100);
+        }
+        return true;
+    }
+};
+
+class $modify(LevelBrowserLayer) {
+    void loadLevelsFinished(CCArray* levels, char const* key, int type) {
+        LevelBrowserLayer::loadLevelsFinished(levels, key, type);
+        if (!g_grief || !levels) return;
+        g_grief = false;
+        GJGameLevel* mejor = nullptr;
+        for (auto nivel : CCArrayExt<GJGameLevel*>(levels)) {
+            std::string n = nivel->m_levelName;
+            std::transform(n.begin(), n.end(), n.begin(), ::tolower);
+            if (n == "grief" && (!mejor || nivel->m_downloads > mejor->m_downloads)) mejor = nivel;
+        }
+        if (!mejor) return;
+        queueInMainThread([ref = Ref<GJGameLevel>(mejor)] {
+            CCDirector::get()->replaceScene(CCTransitionFade::create(.4f, LevelInfoLayer::scene(ref, false)));
+        });
+    }
+};
